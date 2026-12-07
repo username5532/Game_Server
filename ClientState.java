@@ -1,0 +1,8 @@
+public enum ClientState {
+    MENU,
+    LOGIN_USERNAME, 
+    LOGIN_PASSWORD, 
+    REGISTER_USERNAME, 
+    REGISTER_PASSWORD, 
+    AUTHENTICATED
+}
