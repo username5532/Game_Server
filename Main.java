@@ -151,6 +151,44 @@ public class Main {
     }
 
     public static void clientLogin(SocketChannel client, Client state, String input) throws IOException {
+
+            //MENU, LOGIN_USERNAME, LOGIN_PASSWORD, REGISTER_USERNAME, REGISTER_PASSWORD, AUTHENTICATED
+            switch (state.state) {
+                case MENU -> {
+                    switch(input.trim()) {
+                        case "1" -> {
+                            state.state = ClientState.LOGIN_USERNAME;
+                            sendMessage(client, "Login Username: ");
+                        }
+                        case "2" -> {
+                            state.state = ClientState.REGISTER_USERNAME;
+                            sendMessage(client, "Choose username: ");
+                        }
+                        default -> sendMessage(client, "1: Login, 2: Sign up");
+                    }
+                }
+                
+                case LOGIN_USERNAME, REGISTER_USERNAME -> {
+                    String username = input.trim(); 
+                    boolean signingUp = state.state == ClientState.REGISTER_USERNAME;
+                    if (!username.matches("[a-zA-Z0-9_]{1,24}")) {
+                        sendMessage(client, "Use 1-24 letters, numbers, or underscores. Try again: ");
+                    } else if (signingUp && PlayerManager.playerExists(username)) {
+                        sendMessage(client, "That username is taken. Please choose another: ");
+                    } else if (signingUp && !PlayerManager.playerExists(username)) {
+                        sendMessage(client, "Player not found. Please try another username: ");
+                    } else {
+                        state.username = username;
+                        state.state = signingUp ? ClientState.REGISTER_PASSWORD : ClientState.LOGIN_PASSWORD;
+                        sendMessage(client, signingUp ? "Choose a Password: " : "Enter your password: ");
+                    }
+                }
+            }
+    }
+
+
+
+    public static void clientLogin__(SocketChannel client, Client state, String input) throws IOException {
         System.out.println("[+] Received from client: " + input);
         //System.out.println("Current State: " + state.state);
         System.out.println(state.state.name());
@@ -215,6 +253,8 @@ public class Main {
                 "Client connected: " +
                 client.getRemoteAddress()
             );
+            sendMessage(client, "Thank you for connecting!");
+            
         }
     }
 
