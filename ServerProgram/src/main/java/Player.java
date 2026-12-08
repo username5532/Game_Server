@@ -1,7 +1,8 @@
 import java.util.ArrayList; 
 
 public class Player {
-    public String name; 
+    public String name;
+    public String password; 
     public int roomID;
     public ArrayList<String> items; 
     public int money; 

@@ -6,6 +6,9 @@ import java.util.Iterator;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets; 
 
+import java.security.SecureRandom;
+import org.bouncycastle.crypto.generators.OpenBSDBCrypt; 
+
 public class Main {
 
     public static void main(String[] args) throws IOException {
@@ -175,7 +178,7 @@ public class Main {
                         sendMessage(client, "Use 1-24 letters, numbers, or underscores. Try again: ");
                     } else if (signingUp && PlayerManager.playerExists(username)) {
                         sendMessage(client, "That username is taken. Please choose another: ");
-                    } else if (signingUp && !PlayerManager.playerExists(username)) {
+                    } else if (!signingUp && !PlayerManager.playerExists(username)) {
                         sendMessage(client, "Player not found. Please try another username: ");
                     } else {
                         state.username = username;
@@ -183,50 +186,54 @@ public class Main {
                         sendMessage(client, signingUp ? "Choose a Password: " : "Enter your password: ");
                     }
                 }
+
+                case REGISTER_PASSWORD -> {
+                    byte[] password = input.getBytes(StandardCharsets.UTF_8);
+                    if (password.length == 0 || password.length > 72) {
+                        sendMessage(client, "Choose a password between 1 and 72 UTF-8 bytes.");
+                        return;
+                    }
+                    byte[] salt = new byte[16];
+                    new SecureRandom().nextBytes(salt);
+                    Player player = new Player(state.username);
+                    player.passwordHash = OpenBSDBCrypt.generate(password, salt, 12);
+                    PlayerManager.savePlayer(player);
+                    Player saved = PlayerManager.loadPlayer(state.username);
+                    System.out.println("Saved hash matches signup input: " + OpenBSDBCrypt.checkPassword(saved.passwordHash, password));
+                    state.state = ClientState.MENU;
+                    sendMessage(client, "Account Created! Enter 1 to login, or 2 to sign up.");
+                }
+
+                case LOGIN_PASSWORD -> {
+                    byte[] password = input.getBytes(StandardCharsets.UTF_8);
+                    Player player = PlayerManager.loadPlayer(state.username);
+                    if (player != null && player.passwordHash != null && password.length > 0 && password.length <= 72 && OpenBSDBCrypt.checkPassword(player.passwordHash, password)) {
+                        state.player = player;
+                        state.state = ClientState.AUTHENTICATED;
+                        sendMessage(client, "Welcome, " + player.name + "!\nyou are logged in");
+                    } else {
+                        sendMessage(client, "Incorrect password, please try again");
+                    }
+                    
+                    // my previous login password code, now above being updated to the hashes...
+                    /*String username = input.trim();
+                    Player player = PlayerManager.loadPlayer(state.username);
+
+                    if (player != null && input.equals(player.password)) {
+                        state.player = player;
+                        state.state = ClientState.AUTHENTICATED;
+                        sendMessage(client, "Welcome, " + player.name + "!");
+                    } else {
+                        sendMessage(client, "Incorrect password, please try again");
+                    }*/
+
+                }
             }
     }
 
 
 
-    public static void clientLogin__(SocketChannel client, Client state, String input) throws IOException {
-        System.out.println("[+] Received from client: " + input);
-        //System.out.println("Current State: " + state.state);
-        System.out.println(state.state.name());
-        sendMessage(client, ("Current State: " + state.state.name()));
-        sendMessage(client, ("To login, just enter the following \"1 john 2 toor\" entering each as a seperate line"));
-        if (state.state == ClientState.MENU) {
-            
-            if (input.equals("1")) {
-                state.state = ClientState.LOGIN_USERNAME;
-                System.out.println("Client selected login");
-            }
-        } else if (state.state == ClientState.LOGIN_USERNAME) {
-            state.username = input; 
-            state.state = ClientState.LOGIN_PASSWORD;
-            System.out.println("Username: " + state.username);
-        } else if (state.state == ClientState.LOGIN_PASSWORD) {
-            if (input.equals("toor")) {
-                if (PlayerManager.playerExists(state.username)) {
-                    // load the players persistent data
-                    state.player = PlayerManager.loadPlayer(state.username);
-
-                    // authenticate the client
-                    state.state = ClientState.AUTHENTICATED;
-
-                    sendMessage(client, "Login successful!");
-                    sendMessage(client, "Welcome, " + state.player.name);
-                } else {
-                    sendMessage(client, "Player does not exist");
-                    state.state = ClientState.LOGIN_USERNAME;
-                    sendMessage(client, "Enter your username: ");
-                } 
-            } else {
-                System.out.println("Incorrect password. Try again");
-            }
-        } else if (state.state == ClientState.AUTHENTICATED) {
-            System.out.println(state.username + ": " + input);
-        }
-    }
+   
 
 
     // ========================================
