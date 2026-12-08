@@ -8,5 +8,12 @@ I suppose the game I am trying to write is based off of purchasing seeds, planti
 
 As time progresses I intend to improve this README, along with progressing many other things in this repository. 
 
+Currently the commands I use for running both the server and commands are as follows.
+Inside the Main directory the command is. 
+javac -cp "lib/*" -sourcepath . -d server-classes Main.java; java -cp "server-classes;lib/*" Main
+
+Inside the JavaClient folder to run the client the command is.
+javac -d client-classes Main.java; java -cp client-classes JavaClient.Main
+
 Thank you for reading,
 Nicholas. 
